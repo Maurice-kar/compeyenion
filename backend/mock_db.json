@@ -1,0 +1,37 @@
+{
+  "patients": [
+    {
+      "id": "1",
+      "name": "Patient A (The Cold Start)",
+      "distance_to_clinic": 10,
+      "appointment_history": [],
+      "current_appointment": "2026-06-25T10:00:00Z",
+      "risk_score": 50,
+      "current_plan": "Baseline Diverse Plan (SMS, Email)"
+    },
+    {
+      "id": "2",
+      "name": "Patient B (The Tech-Averse)",
+      "distance_to_clinic": 5,
+      "appointment_history": [
+        "no-show",
+        "ignored-alert"
+      ],
+      "current_appointment": "2026-06-27T10:00:00Z",
+      "risk_score": 70,
+      "current_plan": "High Risk Escalation: Direct AI Voice Call (Mitigates past ignored SMS)"
+    },
+    {
+      "id": "3",
+      "name": "Patient C (The Logistics Issue)",
+      "distance_to_clinic": 45,
+      "appointment_history": [
+        "attended",
+        "no-show"
+      ],
+      "current_appointment": "2026-06-25T14:00:00Z",
+      "risk_score": 90,
+      "current_plan": "Logistics Focus: AI Voice Call to offer Taxi & Travel Assist"
+    }
+  ]
+}
