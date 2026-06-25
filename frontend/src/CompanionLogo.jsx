@@ -1,93 +1,79 @@
 import React from 'react';
 
-const CompanionLogo = ({ width = "100%", height, className = "", textColor = "#1E293B", eyeColor = "#0A6354" }) => {
+const CompanionLogo = ({ width = "100%", height, className = "", textColor = "#085AF6", eyeColor = "#085AF6" }) => {
   return (
     <svg 
-      viewBox="0 0 500 120" 
+      viewBox="0 0 590 120" 
       width={width} 
       height={height} 
       className={className}
       fill="none" 
       xmlns="http://www.w3.org/2000/svg"
     >
-      {/* Definitions for reusable eye icon components */}
       <defs>
+        <mask id="glint-mask">
+          <circle cx="45" cy="60" r="23" fill="white" />
+          <circle cx="53" cy="52" r="6" fill="black" />
+        </mask>
         <g id="brand-eye">
-          {/* Minimalist geometric eye shape */}
-          <path 
-            d="M 6 55 Q 40 5 74 55 Q 40 105 6 55 Z" 
-            fill="none" 
-            stroke={eyeColor} 
-            strokeWidth="6" 
-            strokeLinejoin="round" 
-          />
-          {/* Natural iris/pupil with glint */}
-          <circle cx="40" cy="55" r="15" fill={eyeColor} />
-          <circle cx="45" cy="49" r="4" fill="#FFFFFF" />
+          <g transform="translate(6.75, 9) scale(0.85)">
+            {/* Eyebrow */}
+            <path d="M 5 25 C 25 3, 65 3, 85 25" fill="none" stroke={eyeColor} strokeWidth="9.41" strokeLinecap="round" />
+            {/* Eye outline */}
+            <path 
+              d="M 0 60 C 25 15, 65 15, 90 60 C 65 105, 25 105, 0 60 Z" 
+              fill="none" 
+              stroke={eyeColor} 
+              strokeWidth="9.41" 
+              strokeLinejoin="round" 
+            />
+            {/* Iris */}
+            <circle cx="45" cy="60" r="23" fill={eyeColor} mask="url(#glint-mask)" />
+          </g>
         </g>
       </defs>
 
       <g transform="translate(10, 5)">
-        {/* "C" */}
         <text 
-          x="0" 
-          y="82" 
+          y="85" 
           fill={textColor} 
-          fontSize="72" 
+          fontSize="76" 
           fontWeight="700" 
-          fontFamily="system-ui, -apple-system, sans-serif"
-          letterSpacing="-0.02em"
+          fontFamily="'Nunito', 'Quicksand', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif"
+          letterSpacing="0.02em"
         >
-          C
+          <tspan x="2">C</tspan>
+        </text>
+        
+        {/* First Eye (O) */}
+        <use href="#brand-eye" x="55" y="0" />
+
+        <text 
+          y="85" 
+          fill={textColor} 
+          fontSize="76" 
+          fontWeight="700" 
+          fontFamily="'Nunito', 'Quicksand', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif"
+          letterSpacing="0.02em"
+        >
+          <tspan x="150">MPANI</tspan>
         </text>
 
-        {/* First Eye replaces "O" */}
-        <use href="#brand-eye" x="43" y="3" />
+        {/* Second Eye (O) */}
+        <use href="#brand-eye" x="412" y="0" />
 
-        {/* "MPAN" */}
         <text 
-          x="122" 
-          y="82" 
+          y="85" 
           fill={textColor} 
-          fontSize="72" 
+          fontSize="76" 
           fontWeight="700" 
-          fontFamily="system-ui, -apple-system, sans-serif"
-          letterSpacing="-0.02em"
+          fontFamily="'Nunito', 'Quicksand', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif"
+          letterSpacing="0.02em"
         >
-          MPAN
-        </text>
-
-        {/* "I" */}
-        <text 
-          x="332" 
-          y="82" 
-          fill={textColor} 
-          fontSize="72" 
-          fontWeight="700" 
-          fontFamily="system-ui, -apple-system, sans-serif"
-          letterSpacing="-0.02em"
-        >
-          I
-        </text>
-
-        {/* Second Eye replaces "O" */}
-        <use href="#brand-eye" x="354" y="3" />
-
-        {/* "N" */}
-        <text 
-          x="431" 
-          y="82" 
-          fill={textColor} 
-          fontSize="72" 
-          fontWeight="700" 
-          fontFamily="system-ui, -apple-system, sans-serif"
-          letterSpacing="-0.02em"
-        >
-          N
+          <tspan x="504">N</tspan>
         </text>
       </g>
     </svg>
   );
 };
-
 export default CompanionLogo;

@@ -320,6 +320,63 @@ app.get('/api/gemini-key', (req, res) => {
     res.json({ key: process.env.GEMINI_API_KEY || '' });
 });
 
+app.post('/api/call-summary', async (req, res) => {
+    const { patientId, summary, outcome, needs_ride } = req.body;
+    const db = getDB();
+    const patient = db.patients.find(p => p.id === patientId);
+    if (!patient) return res.status(404).json({ error: "Patient not found" });
+
+    patient.current_plan = `AI Call Summary: ${summary}`;
+    
+    if (outcome === 'cancelled' || outcome === 'rescheduled') {
+        const bestTime = patient.optimal_reschedule_time || "10:00 AM"; 
+        patient.reminder_plan = [{
+            days_before: 0,
+            time: bestTime,
+            type: "voice",
+            purpose: "reschedule"
+        }];
+
+        const cancelledDate = patient.upcoming_appointments.shift();
+        patient.appointment_history.push({
+            status: "missed",
+            reason: summary,
+            date: cancelledDate,
+            reminders: []
+        });
+
+        const oldDateObj = new Date(cancelledDate);
+        const newDateObj = new Date(oldDateObj.getTime() + 7 * 24 * 60 * 60 * 1000);
+        patient.upcoming_appointments.unshift(newDateObj.toISOString());
+
+        for (let i = 1; i < patient.upcoming_appointments.length; i++) {
+            const prevDate = new Date(patient.upcoming_appointments[i-1]);
+            const nextDate = new Date(prevDate);
+            nextDate.setMonth(nextDate.getMonth() + 1);
+            patient.upcoming_appointments[i] = nextDate.toISOString();
+        }
+    } else {
+        patient.current_plan += " - Appointment Confirmed.";
+    }
+
+    if (needs_ride) {
+        patient.current_plan += " - Transportation Arranged.";
+    }
+
+    saveDB(db);
+
+    try {
+        await fetch(`http://localhost:${PORT}/api/evaluate-patients`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+    } catch (e) {
+        console.error("Failed to reevaluate after call summary", e);
+    }
+
+    res.json({ success: true, optimalTime: patient.optimal_reschedule_time });
+});
+
 const PORT = 3001;
 app.listen(PORT, () => {
     console.log(`Backend running on http://localhost:${PORT}`);
