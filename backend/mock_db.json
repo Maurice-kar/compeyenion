@@ -75,21 +75,18 @@
       "reminder_plan": [
         {
           "days_before": 3,
-          "time": "11:00 AM",
           "type": "voice"
         },
         {
           "days_before": 1,
-          "time": "09:00 AM",
           "type": "voice"
         },
         {
           "days_before": 1,
-          "time": "16:00 PM",
           "type": "voice"
         }
       ],
-      "rationale": "Vision impairment (ignores App). Shifted entirely to Voice. <1wk overdue: AI gently pushing rebooking.",
+      "rationale": "Marcus's recent missed appointment was attributed to vision impairment, which rendered app-based reminders ineffective (unresponded). His successful attendance, however, was preceded by a voice reminder (responded). Therefore, the reminder strategy has been fully shifted to multiple voice reminders (3 days and 1 day prior) to accommodate his vision needs and maximize adherence. The existing optimal reschedule time of 16:00 PM is retained for any necessary follow-up regarding his recently missed appointment, aligning with the current 'yellow' schedule status and 'days_behind' indicator. <1wk overdue: AI gently pushing rebooking.",
       "current_plan": "",
       "schedule_status": "yellow",
       "days_behind": 3,
@@ -132,28 +129,25 @@
         "2026-08-27T14:00:00.000Z",
         "2026-09-27T14:00:00.000Z"
       ],
-      "risk_score": 90,
+      "risk_score": 95,
       "reminder_plan": [
         {
           "days_before": 7,
-          "time": "09:00 AM",
           "type": "voice"
         },
         {
           "days_before": 3,
-          "time": "14:00 PM",
           "type": "voice"
         },
         {
           "days_before": 1,
-          "time": "09:00 AM",
-          "type": "app"
+          "type": "voice"
         }
       ],
-      "rationale": "Transport risk. Calling early to arrange transit. >=1wk overdue: AI using elevated urgency.",
+      "rationale": "Maria is an 88-year-old patient with significant distance to the clinic, directly leading to a missed appointment due to 'no-transport'. Early voice reminders (7 days prior) have proven successful with patient response. App reminders 1 day prior were ineffective and unresponded. The updated plan prioritizes frequent voice contact, especially early on, to proactively address transport logistics and ensure confirmation, replacing the unsuccessful app reminder. >=1wk overdue: AI using elevated urgency.",
       "current_plan": "Reschedule AI Call queued for optimal time (17:00 PM).",
       "schedule_status": "red",
-      "days_behind": 12,
+      "days_behind": 13,
       "optimal_reschedule_time": "09:00 AM"
     },
     {
@@ -186,25 +180,38 @@
               "responded": true
             }
           ]
+        },
+        {
+          "status": "missed",
+          "reason": "Patient cancelled tomorrow's appointment for personal reasons. Rescheduled to next Tuesday at 2:00 PM. Patient noted they would not have a ride, so a complimentary ride was booked for 1:30 PM.",
+          "date": "2026-06-29T11:00:00Z",
+          "reminders": []
         }
       ],
       "upcoming_appointments": [
-        "2026-06-29T11:00:00Z",
-        "2026-07-29T11:00:00Z",
-        "2026-08-29T11:00:00Z"
+        "2026-07-06T11:00:00.000Z",
+        "2026-08-06T11:00:00.000Z",
+        "2026-09-06T11:00:00.000Z"
       ],
-      "risk_score": 15,
+      "risk_score": 35,
       "reminder_plan": [
         {
           "days_before": 3,
-          "time": "10:00 AM",
           "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "type": "voice"
+        },
+        {
+          "days_before": 0,
+          "type": "SMS"
         }
       ],
-      "rationale": "Perfect attendance. Low-friction single reminder. On schedule: Friendly tone.",
-      "current_plan": "Confirmed via App. Continuing with remaining scheduled reminders.",
-      "schedule_status": "blue",
-      "days_behind": 0,
+      "rationale": "Sarah, aged 71, previously responded well to voice reminders 2 days prior. Her recent cancellation due to transportation issues significantly increases her adherence risk. The revised plan elevates the risk score and implements a multi-modal strategy: an early voice reminder to proactively address potential barriers, a day-before voice call for confirmation, and a day-of SMS to reconfirm logistics and transportation, building on her success with voice communication while addressing the new logistical challenge. <1wk overdue: AI gently pushing rebooking.",
+      "current_plan": "AI Call Summary: Patient cancelled tomorrow's appointment for personal reasons. Rescheduled to next Tuesday at 2:00 PM. Patient noted they would not have a ride, so a complimentary ride was booked for 1:30 PM. - Transportation Arranged.",
+      "schedule_status": "yellow",
+      "days_behind": 1,
       "optimal_reschedule_time": "10:00 AM"
     },
     {
@@ -264,13 +271,19 @@
       "risk_score": 95,
       "reminder_plan": [
         {
-          "days_before": 0,
-          "time": "09:00 AM",
-          "type": "voice",
-          "purpose": "reschedule"
+          "days_before": 7,
+          "type": "voice"
+        },
+        {
+          "days_before": 3,
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "type": "voice"
         }
       ],
-      "rationale": "Transport risk. Calling early to arrange transit. <1wk overdue: AI gently pushing rebooking.",
+      "rationale": "David is 81 with an 18-mile clinic distance, leading to transportation issues (explicit reason for a missed appointment). App reminders were ineffective and he primarily used the app for cancellations. Successful attendance was directly linked to responded voice calls. The plan prioritizes multiple voice calls, starting earlier, to proactively address transportation and confirm attendance, leveraging his preferred and successful communication method. <1wk overdue: AI gently pushing rebooking.",
       "current_plan": "Reschedule AI Call queued for optimal time (09:00 AM).",
       "schedule_status": "yellow",
       "days_behind": 1,
@@ -301,20 +314,22 @@
         "2026-08-23T10:15:00Z",
         "2026-09-23T10:15:00Z"
       ],
-      "risk_score": 65,
+      "risk_score": 70,
       "reminder_plan": [
         {
           "days_before": 5,
-          "time": "12:00 PM",
           "type": "app"
         },
         {
+          "days_before": 3,
+          "type": "text"
+        },
+        {
           "days_before": 2,
-          "time": "17:00 PM",
           "type": "voice"
         }
       ],
-      "rationale": "Caregiver conflict. Evening call to coordinate family. <1wk overdue: AI gently pushing rebooking.",
+      "rationale": "Patient's risk score is increased due to a recent missed appointment attributed to caregiver unavailability, despite a prior voice reminder. The updated plan incorporates a text reminder (3 days before) for broader reach, aiming to inform family/caregivers. The voice reminder (2 days before) is maintained but its timing is adjusted to an evening slot (inferred optimal time, e.g., 18:00-18:30 PM) to align with identified peak availability for family coordination, thereby proactively addressing caregiver logistics. <1wk overdue: AI gently pushing rebooking.",
       "current_plan": "",
       "schedule_status": "yellow",
       "days_behind": 2,
@@ -351,7 +366,7 @@
         "2026-08-17T08:00:00.000Z",
         "2026-09-17T08:00:00.000Z"
       ],
-      "risk_score": 65,
+      "risk_score": 70,
       "reminder_plan": [
         {
           "days_before": 5,
@@ -360,11 +375,11 @@
         },
         {
           "days_before": 2,
-          "time": "17:00 PM",
+          "time": "18:30 PM",
           "type": "voice"
         }
       ],
-      "rationale": "Caregiver conflict. Evening call to coordinate family. <1wk overdue: AI gently pushing rebooking.",
+      "rationale": "High risk due to recurring caregiver conflicts and two recent missed/cancelled appointments. A multi-modal reminder plan is critical. An early app reminder (5 days) at midday allows caregivers sufficient time to coordinate. A voice call (2 days) is essential for direct communication to address potential conflicts and confirm logistics, scheduled for the identified optimal evening engagement time of 18:30 PM. Past 1-day app reminders were unsuccessful, emphasizing the need for earlier and direct, personalized contact. <1wk overdue: AI gently pushing rebooking.",
       "current_plan": "Reschedule AI Call queued for optimal time (17:00 PM).",
       "schedule_status": "yellow",
       "days_behind": 1,
@@ -395,23 +410,25 @@
         "2026-08-22T13:45:00Z",
         "2026-09-22T13:45:00Z"
       ],
-      "risk_score": 55,
+      "risk_score": 68,
       "reminder_plan": [
         {
+          "days_before": 7,
+          "type": "voice"
+        },
+        {
           "days_before": 3,
-          "time": "10:00 AM",
           "type": "voice"
         },
         {
           "days_before": 1,
-          "time": "10:00 AM",
           "type": "voice"
         }
       ],
-      "rationale": "Illness history. Calling to confirm wellness. <1wk overdue: AI gently pushing rebooking.",
+      "rationale": "Patient missed a previous appointment due to illness, despite responding to a voice reminder. The updated plan increases voice reminder frequency, adding an earlier check-in (7 days prior), to proactively assess wellness and facilitate timely rescheduling if health concerns arise, while maintaining a consistent preferred contact time. <1wk overdue: AI gently pushing rebooking.",
       "current_plan": "",
       "schedule_status": "yellow",
-      "days_behind": 5,
+      "days_behind": 6,
       "optimal_reschedule_time": "11:00 AM"
     },
     {
@@ -457,7 +474,7 @@
           "type": "app"
         }
       ],
-      "rationale": "Transport risk. Calling early to arrange transit. >=1wk overdue: AI using elevated urgency.",
+      "rationale": "Patient Thomas Moore, 78, has a high risk score (90) and a history of missing an appointment due to transportation, despite responding to a 3-day voice reminder. The reminder plan prioritizes early voice contact (7 days prior at 09:00 AM) to proactively arrange transportation, directly addressing the identified barrier. Subsequent voice and app reminders ensure multiple touchpoints for this high-risk patient. Optimal reschedule time of '09:00 AM' aligns with existing early outreach times and responsiveness. >=1wk overdue: AI using elevated urgency.",
       "current_plan": "",
       "schedule_status": "red",
       "days_behind": 8,
@@ -488,25 +505,26 @@
         "2026-08-18T09:00:00Z",
         "2026-09-18T09:00:00Z"
       ],
-      "risk_score": 60,
+      "risk_score": 65,
       "reminder_plan": [
         {
           "days_before": 7,
-          "time": "09:00 AM",
           "type": "voice"
         },
         {
           "days_before": 3,
-          "time": "09:00 AM",
           "type": "voice"
         },
         {
           "days_before": 1,
-          "time": "08:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 0,
           "type": "voice"
         }
       ],
-      "rationale": "Memory issues. Max frequency Voice confirmation. <1wk overdue: AI gently pushing rebooking.",
+      "rationale": "Patient has confirmed memory issues and failed to respond to a voice reminder 1 day before her last missed appointment. The plan maintains voice-only confirmation but increases frequency to include a crucial same-day reminder, providing a prompt closer to the appointment time to aid memory recall. Risk score slightly increased due to persistent memory challenge and the need to test the enhanced plan. <1wk overdue: AI gently pushing rebooking.",
       "current_plan": "",
       "schedule_status": "yellow",
       "days_behind": 1,

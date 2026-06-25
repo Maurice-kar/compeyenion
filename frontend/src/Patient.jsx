@@ -9,6 +9,7 @@ export default function Patient() {
     const [data, setData] = useState(null);
     const [status, setStatus] = useState('idle'); // idle, calling
     const [callActive, setCallActive] = useState(false);
+    const [simulating, setSimulating] = useState(false);
     const wsRef = useRef(null);
     const audioCtxRef = useRef(null);
     const streamRef = useRef(null);
@@ -74,7 +75,12 @@ export default function Patient() {
         }
     };
 
-    const startLiveCall = async () => {
+    const startLiveCall = async (isSimulation = false) => {
+        if (isSimulation) {
+            setSimulating(true);
+        } else {
+            setSimulating(false);
+        }
         setCallActive(true);
         
         // Output audio from Gemini Live API is 24kHz
@@ -92,6 +98,27 @@ export default function Patient() {
             const ai = new GoogleGenAI({ apiKey: key });
 
             let nextStartTime = 0;
+            
+            const standardInstruction = "You are an AI assistant for Companion Health calling a patient flagged by our no-show prediction model. Be brief, empathetic, and conversational. First, confirm if they can make their upcoming eye injection appointment. If they can't, ask if it's due to logistical barriers (like lack of a ride) or if they feel they don't need the treatment. If it's a logistical issue, actively problem-solve (e.g., offer a complimentary ride). If they are hesitant, provide targeted, empathetic clinical education about why the injection is crucial to prevent their condition from deteriorating. If they need to reschedule, ask for a preferred time, confirm it, and address any logistics for the new time. CRITICAL RULE: You MUST speak in the exact same language the user speaks to you. The user may speak English, Arabic, Hebrew, or Russian.";
+            
+            const simulationInstruction = `You are an AI assistant for Companion Health. You are participating in a simulated roleplay phone call with the user, who is playing the role of a patient named John. You must follow the AI Caller's lines in the script below as closely as possible, waiting for the user to respond before moving to the next line. If the user deviates slightly from the script, gently adapt but guide the conversation back to the script's intended path. Use the submit_call_summary tool when the call ends.
+            
+Script:
+Context: The AI is calling a patient, John, who has been flagged by the no-show prediction model.
+Patient (John): Hello?
+AI Caller: Hi John, this is Companion Health. You have an injection appointment tomorrow at 10:00 AM. Will you be able to make it?
+Patient (John): Oh, hi. No, actually, I won't be able to make it tomorrow.
+AI Caller: I understand. Is this because you don't have a ride, or do you feel you don't need the injection right now?
+Patient (John): No, it's not that. It's just a personal reason, honestly.
+AI Caller: I respect your privacy. Would you like to reschedule your appointment?
+Patient (John): Yeah, I probably should. Rescheduling would be good.
+AI Caller: What time works best for you? I have an opening next Tuesday at 2:00 PM. Does that work?
+Patient (John): Yes, Tuesday at 2:00 PM works perfectly. But... now that I think about it, I actually won't have a ride available that afternoon.
+AI Caller: I can arrange that for you. Would you like me to book a ride with Gett to pick you up at 1:30 PM?
+Patient (John): Wow, seriously? Yeah, that would be a massive help. Thank you.
+AI Caller: You are all set. Your appointment is next Tuesday at 2:00 PM, and your ride will arrive at 1:30 PM. We will text you the driver details beforehand. Have a great day, John!
+Patient (John): Thanks. Bye.`;
+
             const session = await ai.live.connect({
                 model: 'gemini-3.1-flash-live-preview',
                 config: {
@@ -105,7 +132,7 @@ export default function Patient() {
                         }
                     },
                     systemInstruction: {
-                        parts: [{ text: "You are an AI assistant for Companion Health calling a patient flagged by our no-show prediction model. Be brief, empathetic, and conversational. First, confirm if they can make their upcoming eye injection appointment. If they can't, ask if it's due to logistical barriers (like lack of a ride) or if they feel they don't need the treatment. If it's a logistical issue, actively problem-solve (e.g., offer a complimentary ride). If they are hesitant, provide targeted, empathetic clinical education about why the injection is crucial to prevent their condition from deteriorating. If they need to reschedule, ask for a preferred time, confirm it, and address any logistics for the new time. CRITICAL RULE: You MUST speak in the exact same language the user speaks to you. The user may speak English, Arabic, Hebrew, or Russian." }]
+                        parts: [{ text: isSimulation ? simulationInstruction : standardInstruction }]
                     },
                     tools: [{
                         functionDeclarations: [{
@@ -217,10 +244,14 @@ export default function Patient() {
             // Prompt the AI to start speaking immediately
             const aptDateStr = appointment.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
             const aptTimeStr = appointment.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+            const initialText = isSimulation 
+                ? "Hello? (Note to AI: My name is John. Please introduce yourself as Companion Health and ask if I will be able to make it as per the script.)"
+                : `Hello? (Note to AI: My name is ${patient.name.split(' ')[0]} and I have an injection appointment on ${aptDateStr} at ${aptTimeStr}. Please introduce yourself as Companion Health and ask if I will be able to make it. Remember to switch languages if I do.)`;
+            
             session.sendClientContent({
                 turns: [{
                     role: "user",
-                    parts: [{ text: `Hello? (Note to AI: My name is ${patient.name.split(' ')[0]} and I have an injection appointment on ${aptDateStr} at ${aptTimeStr}. Please introduce yourself as Companion Health and ask if I will be able to make it. Remember to switch languages if I do.)` }]
+                    parts: [{ text: initialText }]
                 }],
                 turnComplete: true
             });
@@ -291,7 +322,12 @@ export default function Patient() {
         }
     };
 
+    const startSimulatedCall = () => {
+        startLiveCall(true);
+    };
+
     const endCall = async () => {
+
         if (sessionRef.current) {
             sessionRef.current.sendClientContent({
                 turns: [{
@@ -337,23 +373,34 @@ export default function Patient() {
 
     if (callActive) {
         return (
-            <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white p-8 font-sans">
-                <div className="relative mb-12 flex items-center justify-center">
-                    <div className="absolute w-48 h-48 bg-emerald-500 rounded-full animate-ping opacity-20"></div>
-                    <div className="w-32 h-32 bg-emerald-600 rounded-full flex items-center justify-center relative z-10 shadow-2xl shadow-emerald-500/50">
-                        <PhoneCall size={48} strokeWidth={2} className="text-white animate-pulse" />
+            <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white p-4 md:p-8 font-sans">
+                <div className="relative mb-8 flex items-center justify-center mt-8 md:mt-12">
+                    <div className="absolute w-32 h-32 md:w-48 md:h-48 bg-emerald-500 rounded-full animate-ping opacity-20"></div>
+                    <div className="w-24 h-24 md:w-32 md:h-32 bg-emerald-600 rounded-full flex items-center justify-center relative z-10 shadow-2xl shadow-emerald-500/50">
+                        <PhoneCall size={36} strokeWidth={2} className="text-white animate-pulse" />
                     </div>
                 </div>
-                <h2 className="text-2xl text-zinc-400 font-medium tracking-wider uppercase mb-2">Live AI Call</h2>
+                <h2 className="text-xl md:text-2xl text-zinc-400 font-medium tracking-wider uppercase mb-2">
+                    {simulating ? "Simulated AI Call" : "Live AI Call"}
+                </h2>
                 <div className="mb-6 flex justify-center">
-                    <CompanionLogo className="h-16 w-auto" textColor="#3399FF" eyeColor="#3399FF" />
+                    <CompanionLogo className="h-12 md:h-16 w-auto" textColor="#3399FF" eyeColor="#3399FF" />
                 </div>
-                <p className="text-zinc-500 mb-16 font-medium">Speak now...</p>
                 
-                <div className="flex w-full max-w-sm justify-center">
+                {simulating && (
+                    <div className="absolute top-4 right-4 bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest animate-pulse">
+                        Roleplay Active
+                    </div>
+                )}
+                
+                <p className="text-zinc-500 mb-16 font-medium text-center">
+                    {simulating ? "You are John. Play your part!\nSpeak now..." : "Speak now..."}
+                </p>
+                
+                <div className="flex w-full max-w-sm justify-center mb-8">
                     <button onClick={endCall} className="flex flex-col items-center gap-3 group">
-                        <div className="w-20 h-20 bg-rose-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-rose-500/20">
-                            <PhoneCall size={32} className="text-white" />
+                        <div className="w-16 h-16 md:w-20 md:h-20 bg-rose-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-rose-500/20">
+                            <PhoneCall size={28} className="text-white" />
                         </div>
                         <span className="text-sm font-bold text-zinc-400">Hang Up</span>
                     </button>
@@ -377,18 +424,25 @@ export default function Patient() {
                 </div>
                 <p className="text-zinc-500 mb-16 font-medium">Automated Appointment Check-in</p>
                 
-                <div className="flex gap-8 mt-4 w-full max-w-sm justify-center">
-                    <button onClick={() => respondReminder('confirm')} className="flex flex-col items-center gap-3 group">
-                        <div className="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-emerald-500/20">
-                            <Phone size={32} className="text-white" />
-                        </div>
-                        <span className="text-sm font-bold text-zinc-400">Answer</span>
-                    </button>
-                    <button onClick={() => respondReminder('cancel')} className="flex flex-col items-center gap-3 group">
-                        <div className="w-20 h-20 bg-rose-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-rose-500/20">
-                            <X size={32} className="text-white" />
-                        </div>
-                        <span className="text-sm font-bold text-zinc-400">Decline</span>
+                <div className="flex flex-col items-center gap-8 mt-4 w-full max-w-sm justify-center">
+                    <div className="flex gap-8">
+                        <button onClick={() => respondReminder('confirm')} className="flex flex-col items-center gap-3 group">
+                            <div className="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-emerald-500/20">
+                                <Phone size={32} className="text-white" />
+                            </div>
+                            <span className="text-sm font-bold text-zinc-400">Answer</span>
+                        </button>
+                        <button onClick={() => respondReminder('cancel')} className="flex flex-col items-center gap-3 group">
+                            <div className="w-20 h-20 bg-rose-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-rose-500/20">
+                                <X size={32} className="text-white" />
+                            </div>
+                            <span className="text-sm font-bold text-zinc-400">Decline</span>
+                        </button>
+                    </div>
+                    
+                    <button onClick={startSimulatedCall} className="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 rounded-3xl p-4 hover:scale-[1.02] active:scale-95 transition-all shadow flex items-center justify-center gap-4">
+                        <PhoneCall size={24} />
+                        <span className="text-xl font-medium">Simulate Example Phone Call</span>
                     </button>
                 </div>
 
@@ -421,6 +475,11 @@ export default function Patient() {
                     <button onClick={() => respondReminder('cancel')} className="w-full bg-rose-500 hover:bg-rose-600 text-white border-2 border-rose-400/50 rounded-3xl p-8 hover:scale-[1.02] active:scale-95 transition-all shadow-lg flex items-center justify-center gap-6">
                         <X size={48} strokeWidth={4} />
                         <span className="text-3xl md:text-4xl font-bold tracking-tight">I can't make it</span>
+                    </button>
+                    
+                    <button onClick={startSimulatedCall} className="w-full mt-4 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 rounded-3xl p-4 hover:scale-[1.02] active:scale-95 transition-all shadow flex items-center justify-center gap-4">
+                        <PhoneCall size={24} />
+                        <span className="text-xl font-medium">Simulate Example Phone Call</span>
                     </button>
                 </div>
             </div>
