@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Play, Clock, ArrowRight, LayoutDashboard, Users, PhoneCall, AlertTriangle, Activity, CheckCircle2, ChevronRight, ChevronDown, Settings, Stethoscope, Info, Bell } from 'lucide-react';
+import CompeyenionLogo from './CompeyenionLogo';
 
 export default function Dashboard() {
     const [patients, setPatients] = useState([]);
@@ -72,11 +73,8 @@ export default function Dashboard() {
         <div className="flex h-screen bg-zinc-50 text-zinc-900 font-sans selection:bg-teal-500 selection:text-white overflow-hidden">
             {/* Sidebar */}
             <aside className="w-56 bg-white border-r border-zinc-200 flex flex-col flex-shrink-0">
-                <div className="p-4 flex items-center gap-3 border-b border-zinc-100">
-                    <div className="bg-teal-600 text-white p-1.5 rounded-lg shadow-sm">
-                        <Stethoscope size={20} />
-                    </div>
-                    <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Comp<span className="text-teal-600 italic">eye</span>nion</h1>
+                <div className="p-4 flex items-center border-b border-zinc-100">
+                    <CompeyenionLogo className="h-10 w-auto" />
                 </div>
                 <nav className="flex-1 p-2 space-y-0.5">
                     <a href="#" className="flex items-center gap-2.5 px-3 py-2 bg-teal-50 text-teal-700 rounded-md font-medium text-xs border border-teal-100">
@@ -142,7 +140,7 @@ export default function Dashboard() {
                 <div className="flex-1 overflow-auto">
                     <table className="w-full text-left border-collapse min-w-[1100px]">
                         <thead>
-                            <tr className="border-b border-zinc-200 text-zinc-500 uppercase text-xs font-bold tracking-wider bg-zinc-50 sticky top-0 z-10 shadow-sm">
+                            <tr className="border-b border-zinc-200 text-zinc-500 uppercase text-xs font-bold tracking-wider bg-zinc-50 sticky top-0 z-20 shadow-sm">
                                 <th className="px-4 py-2.5 w-48">Patient Details</th>
                                 <th 
                                     className="px-4 py-2.5 w-48 cursor-pointer hover:bg-zinc-200 transition-colors select-none"
@@ -274,7 +272,7 @@ export default function Dashboard() {
                                                     
                                                     return (
                                                         <div key={idx} className="flex items-center">
-                                                            <div className={`flex flex-col rounded-md overflow-hidden min-w-[120px] shadow-sm transition-all ${isExecutingToday ? 'border-2 border-teal-500 bg-teal-50 shadow-md ring-4 ring-teal-500/20 scale-105 z-10' : 'border border-zinc-200 bg-white'}`}>
+                                                            <div className={`flex flex-col rounded-md overflow-hidden min-w-[145px] shadow-sm transition-all ${isExecutingToday ? 'border-2 border-teal-500 bg-teal-50 shadow-md ring-4 ring-teal-500/20 scale-105 z-10' : 'border border-zinc-200 bg-white'}`}>
                                                                 <div className={`px-2 py-1 flex items-center justify-between ${isExecutingToday ? 'bg-teal-500 border-b border-teal-600' : 'bg-zinc-50 border-b border-zinc-200'}`}>
                                                                     <div className={`flex items-center gap-1 text-xs font-bold uppercase tracking-wide ${isExecutingToday ? 'text-white' : 'text-zinc-700'}`}>
                                                                         <Icon size={12} />
@@ -284,9 +282,8 @@ export default function Dashboard() {
                                                                         {new Date(new Date(p.upcoming_appointments[0]).getTime() - plan.days_before * 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                                                                     </span>
                                                                 </div>
-                                                                <div className={`px-2 py-1.5 flex items-center gap-1.5 ${isExecutingToday ? 'bg-teal-50' : 'bg-white'}`}>
+                                                                <div className={`px-2 py-1.5 flex items-center justify-between ${isExecutingToday ? 'bg-teal-50' : 'bg-white'}`}>
                                                                     <span className={`text-xs font-bold ${isExecutingToday ? 'text-teal-900' : 'text-zinc-800'}`}>T-{plan.days_before}D</span>
-                                                                    <span className={`text-xs ${isExecutingToday ? 'text-teal-300' : 'text-zinc-300'}`}>•</span>
                                                                     <span className={`text-xs font-medium ${isExecutingToday ? 'text-teal-700' : 'text-zinc-600'}`}>{plan.time || '10:00 AM'}</span>
                                                                 </div>
                                                             </div>
