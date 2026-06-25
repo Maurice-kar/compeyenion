@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { GoogleGenAI, Modality } from '@google/genai';
 import { useParams } from 'react-router-dom';
 import { Check, X, PhoneCall } from 'lucide-react';
 import CompanionLogo from './CompanionLogo';
@@ -7,6 +8,12 @@ export default function Patient() {
     const { id } = useParams();
     const [data, setData] = useState(null);
     const [status, setStatus] = useState('idle'); // idle, calling
+    const [callActive, setCallActive] = useState(false);
+    const wsRef = useRef(null);
+    const audioCtxRef = useRef(null);
+    const streamRef = useRef(null);
+    const sessionRef = useRef(null);
+    const activeSourcesRef = useRef([]);
 
     useEffect(() => {
         const fetchPatient = async () => {
@@ -48,6 +55,11 @@ export default function Patient() {
     }
 
     const respondReminder = async (response) => {
+        if (response === 'confirm' && executingReminder && executingReminder.type === 'voice') {
+            startLiveCall();
+            return;
+        }
+
         const res = await fetch('http://localhost:3001/api/respond-reminder', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -60,6 +72,185 @@ export default function Patient() {
         } else {
             setStatus({ state: 'confirmed' });
         }
+    };
+
+    const startLiveCall = async () => {
+        setCallActive(true);
+        
+        // Output audio from Gemini Live API is 24kHz
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+        if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+        }
+        audioCtxRef.current = audioCtx;
+
+        try {
+            console.log("starting call via SDK");
+            const res = await fetch('http://localhost:3001/api/gemini-key');
+            const { key } = await res.json();
+            if (!key) throw new Error("No Gemini API key found");
+
+            const ai = new GoogleGenAI({ apiKey: key });
+
+            let nextStartTime = 0;
+            const session = await ai.live.connect({
+                model: 'gemini-3.1-flash-live-preview',
+                config: {
+                    responseModalities: [Modality.AUDIO],
+                    systemInstruction: {
+                        parts: [{ text: "You are an AI assistant for Companion calling a patient who missed their eye injection appointment. The patient has macular degeneration. Be extremely brief, kind, and helpful. CRITICAL RULE: You MUST speak in the exact same language the user speaks to you. The user may speak English, Arabic, Hebrew, or Russian. Even if you begin the call in English, the very second the user speaks another language, you must instantly switch to their language for all future responses." }]
+                    }
+                },
+                callbacks: {
+                    onopen: () => {
+                        console.log("SDK WS connected");
+                    },
+                    onmessage: (message) => {
+                        const sc = message.serverContent;
+                        if (!sc) return;
+                        
+                        // Handle interruption
+                        if (sc.interrupted) {
+                            nextStartTime = 0; // stop queuing old audio (simplified for MVP)
+                            // Stop all currently playing/queued audio
+                            activeSourcesRef.current.forEach(source => {
+                                try { source.stop(); } catch(e) {}
+                            });
+                            activeSourcesRef.current = [];
+                        }
+
+                        if (sc.modelTurn?.parts) {
+                            for (const part of sc.modelTurn.parts) {
+                                if (part.inlineData?.data) {
+                                    const base64 = part.inlineData.data;
+                                    const binary = atob(base64);
+                                    const len = binary.length;
+                                    const bytes = new Uint8Array(len);
+                                    for (let i = 0; i < len; i++) {
+                                        bytes[i] = binary.charCodeAt(i);
+                                    }
+                                    const pcm16 = new Int16Array(bytes.buffer);
+                                    const float32 = new Float32Array(pcm16.length);
+                                    for (let i = 0; i < pcm16.length; i++) {
+                                        float32[i] = pcm16[i] / 32768;
+                                    }
+                                    const audioCtx = audioCtxRef.current;
+                                    if (!audioCtx) continue;
+                                    const buffer = audioCtx.createBuffer(1, float32.length, 24000);
+                                    buffer.copyToChannel(float32, 0);
+                                    const source = audioCtx.createBufferSource();
+                                    source.buffer = buffer;
+                                    source.connect(audioCtx.destination);
+                                    
+                                    if (nextStartTime < audioCtx.currentTime) {
+                                        nextStartTime = audioCtx.currentTime;
+                                    }
+                                    source.start(nextStartTime);
+                                    nextStartTime += buffer.duration;
+                                    
+                                    activeSourcesRef.current.push(source);
+                                    source.onended = () => {
+                                        activeSourcesRef.current = activeSourcesRef.current.filter(s => s !== source);
+                                    };
+                                }
+                            }
+                        }
+                    },
+                    onerror: (e) => console.error("SDK WS error", e),
+                    onclose: (e) => console.log("SDK WS closed", e)
+                }
+            });
+            sessionRef.current = session;
+
+            // Prompt the AI to start speaking immediately
+            session.sendClientContent({
+                turns: [{
+                    role: "user",
+                    parts: [{ text: "Hello! I am answering the call. Please introduce yourself and ask me why I missed my eye injection appointment. Remember, if I start speaking Arabic, Hebrew, Russian, or any other language, you must immediately switch to that language." }]
+                }],
+                turnComplete: true
+            });
+
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            } catch (micErr) {
+                console.error("Microphone access failed:", micErr);
+                alert("Could not access microphone.");
+                setCallActive(false);
+                return;
+            }
+            streamRef.current = stream;
+
+            const workletCode = `
+                class RecorderWorklet extends AudioWorkletProcessor {
+                    process(inputs, outputs, parameters) {
+                        const input = inputs[0];
+                        if (input && input.length > 0) {
+                            const channelData = input[0];
+                            this.port.postMessage(channelData);
+                        }
+                        return true;
+                    }
+                }
+                registerProcessor('recorder-worklet', RecorderWorklet);
+            `;
+            const blob = new Blob([workletCode], { type: 'application/javascript' });
+            const blobUrl = URL.createObjectURL(blob);
+            await audioCtx.audioWorklet.addModule(blobUrl);
+
+            // Resample microphone to 16kHz for input
+            const inputCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const source = inputCtx.createMediaStreamSource(stream);
+            await inputCtx.audioWorklet.addModule(blobUrl);
+            const workletNode = new AudioWorkletNode(inputCtx, 'recorder-worklet');
+            
+            workletNode.port.onmessage = (e) => {
+                const channelData = e.data;
+                const pcm16 = new Int16Array(channelData.length);
+                for (let i = 0; i < channelData.length; i++) {
+                    let s = Math.max(-1, Math.min(1, channelData[i]));
+                    pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                }
+                const bytes = new Uint8Array(pcm16.buffer);
+                let binary = '';
+                for (let i=0; i<bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                const base64 = btoa(binary);
+                
+                if (sessionRef.current) {
+                    sessionRef.current.sendRealtimeInput({
+                        audio: {
+                            data: base64,
+                            mimeType: "audio/pcm;rate=16000"
+                        }
+                    });
+                }
+            };
+            source.connect(workletNode);
+            workletNode.connect(inputCtx.destination);
+
+        } catch (e) {
+            console.error("Call error:", e);
+            setCallActive(false);
+        }
+    };
+
+    const endCall = async () => {
+        if (sessionRef.current) {
+            try { sessionRef.current.disconnect(); } catch (e) {}
+        }
+        if (audioCtxRef.current) audioCtxRef.current.close();
+        if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
+        
+        const res = await fetch('http://localhost:3001/api/respond-reminder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ patientId: patient.id, response: 'confirm' })
+        });
+        setStatus({ state: 'confirmed' });
+        setCallActive(false);
     };
 
     if (status.state === 'confirmed') {
@@ -87,6 +278,33 @@ export default function Patient() {
                 <p className="text-xl md:text-2xl text-rose-100 max-w-lg text-center font-medium leading-relaxed">
                     Our AI Coordinator will call you around <span className="font-bold text-white">{status.time}</span> to help you reschedule.
                 </p>
+            </div>
+        );
+    }
+
+    if (callActive) {
+        return (
+            <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white p-8 font-sans">
+                <div className="relative mb-12 flex items-center justify-center">
+                    <div className="absolute w-48 h-48 bg-emerald-500 rounded-full animate-ping opacity-20"></div>
+                    <div className="w-32 h-32 bg-emerald-600 rounded-full flex items-center justify-center relative z-10 shadow-2xl shadow-emerald-500/50">
+                        <PhoneCall size={48} strokeWidth={2} className="text-white animate-pulse" />
+                    </div>
+                </div>
+                <h2 className="text-2xl text-zinc-400 font-medium tracking-wider uppercase mb-2">Live AI Call</h2>
+                <div className="mb-6 flex justify-center">
+                    <CompanionLogo className="h-16 w-auto" textColor="white" eyeColor="#2dd4bf" />
+                </div>
+                <p className="text-zinc-500 mb-16 font-medium">Speak now...</p>
+                
+                <div className="flex w-full max-w-sm justify-center">
+                    <button onClick={endCall} className="flex flex-col items-center gap-3 group">
+                        <div className="w-20 h-20 bg-rose-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-rose-500/20">
+                            <PhoneCall size={32} className="text-white" />
+                        </div>
+                        <span className="text-sm font-bold text-zinc-400">Hang Up</span>
+                    </button>
+                </div>
             </div>
         );
     }

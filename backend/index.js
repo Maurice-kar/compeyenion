@@ -1,9 +1,10 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const { GoogleGenAI } = require('@google/genai');
-const twilio = require('twilio');
+
 
 const app = express();
 app.use(cors());
@@ -314,50 +315,9 @@ app.post('/api/respond-reminder', (req, res) => {
     }
 });
 
-// Twilio Voice Webhook
-app.post('/api/voice-webhook', async (req, res) => {
-    // This is the incoming call webhook from Twilio, or after a gather.
-    const twiml = new twilio.twiml.VoiceResponse();
-    
-    const speechResult = req.body.SpeechResult;
-    
-    if (!speechResult) {
-            const gather = twiml.gather({
-                input: 'speech',
-                action: '/api/voice-webhook',
-                timeout: 5,
-            });
-            gather.say("Hello. I am the AI assistant for Companion. You indicated you cannot make your eye injection appointment. Can you tell me why?");
-        } else {
-            // Evaluate speech with LLM
-            let responseText = "I have booked a cash-payment taxi for you. See you soon.";
-            if (process.env.GEMINI_API_KEY) {
-                const ai = new GoogleGenAI({});
-                try {
-                    const response = await ai.models.generateContent({
-                        model: 'gemini-2.5-flash',
-                        contents: `You are an AI assistant for Companion. The patient cannot make their eye injection. Their speech: "${speechResult}". Offer to book a cash-payment taxi. Be brief and conversational.`
-                    });
-                responseText = response.text;
-            } catch(e) {}
-        }
-        
-        twiml.say(responseText);
-        
-        // Fake the Taxi update
-        if (responseText.toLowerCase().includes("taxi")) {
-             const db = getDB();
-             // Just updating patient 3 for demo, or assuming a phone number match in reality
-             const patient = db.patients.find(p => p.name.includes("Logistics Issue"));
-             if (patient) {
-                 patient.current_plan = "Taxi Confirmed";
-                 saveDB(db);
-             }
-        }
-    }
-    
-    res.type('text/xml');
-    res.send(twiml.toString());
+// Provide API key for frontend Gemini Live API WebSocket
+app.get('/api/gemini-key', (req, res) => {
+    res.json({ key: process.env.GEMINI_API_KEY || '' });
 });
 
 const PORT = 3001;
