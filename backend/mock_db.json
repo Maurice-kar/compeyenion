@@ -248,33 +248,30 @@
           "reason": "cancelled-via-app",
           "date": "2026-06-26T15:30:00Z",
           "reminders": []
+        },
+        {
+          "status": "missed",
+          "reason": "cancelled-via-app",
+          "date": "2026-07-03T15:30:00.000Z",
+          "reminders": []
         }
       ],
       "upcoming_appointments": [
-        "2026-07-03T15:30:00.000Z",
-        "2026-08-03T15:30:00.000Z",
-        "2026-09-03T15:30:00.000Z"
+        "2026-07-10T15:30:00.000Z",
+        "2026-08-10T15:30:00.000Z",
+        "2026-09-10T15:30:00.000Z"
       ],
       "risk_score": 95,
       "reminder_plan": [
         {
-          "days_before": 7,
+          "days_before": 0,
           "time": "09:00 AM",
-          "type": "voice"
-        },
-        {
-          "days_before": 3,
-          "time": "14:00 PM",
-          "type": "voice"
-        },
-        {
-          "days_before": 1,
-          "time": "09:00 AM",
-          "type": "app"
+          "type": "voice",
+          "purpose": "reschedule"
         }
       ],
       "rationale": "Transport risk. Calling early to arrange transit. <1wk overdue: AI gently pushing rebooking.",
-      "current_plan": "Reschedule AI Call queued for optimal time (17:00 PM).",
+      "current_plan": "Reschedule AI Call queued for optimal time (09:00 AM).",
       "schedule_status": "yellow",
       "days_behind": 1,
       "optimal_reschedule_time": "09:00 AM"

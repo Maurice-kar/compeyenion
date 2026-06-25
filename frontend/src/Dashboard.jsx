@@ -187,6 +187,7 @@ export default function Dashboard() {
                                 const apptObj = new Date(nextAppt);
                                 apptObj.setHours(0,0,0,0);
                                 const diffDays = Math.round((apptObj - todayObj) / 86400000);
+                                const hasActionToday = p.reminder_plan && p.reminder_plan.some(plan => plan.days_before === diffDays);
                                 
                                 return (
                                 <tr key={p.id} className="hover:bg-zinc-50/50 transition-colors group">
@@ -301,9 +302,16 @@ export default function Dashboard() {
                                         )}
                                     </td>
                                     <td className="px-4 py-3 align-middle text-right">
-                                        <a href={`/patient/${p.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center p-1.5 rounded bg-zinc-50 border border-zinc-200 text-zinc-400 hover:border-teal-500 hover:text-teal-600 hover:bg-teal-50 transition-all shadow-sm">
-                                            <ChevronRight size={14} strokeWidth={2} />
-                                        </a>
+                                        {hasActionToday ? (
+                                            <a href={`/patient/${p.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center p-1.5 rounded bg-teal-50 border border-teal-200 text-teal-600 hover:border-teal-500 hover:text-teal-700 hover:bg-teal-100 transition-all shadow-sm relative">
+                                                <ChevronRight size={14} strokeWidth={2} className="relative z-10" />
+                                                <span className="absolute inset-0 rounded bg-teal-400 animate-ping opacity-20"></span>
+                                            </a>
+                                        ) : (
+                                            <div className="inline-flex items-center justify-center p-1.5 rounded bg-zinc-50 border border-zinc-200 text-zinc-300 opacity-50 cursor-not-allowed">
+                                                <ChevronRight size={14} strokeWidth={2} />
+                                            </div>
+                                        )}
                                     </td>
                                 </tr>
                             )})}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Check, X, PhoneCall } from 'lucide-react';
+import CompeyenionLogo from './CompeyenionLogo';
 
 export default function Patient() {
     const { id } = useParams();
@@ -29,6 +30,8 @@ export default function Patient() {
     const currentDayStr = new Date(current.getFullYear(), current.getMonth(), current.getDate());
     const appointmentDayStr = new Date(appointment.getFullYear(), appointment.getMonth(), appointment.getDate());
     const diffCalendarDays = Math.round((appointmentDayStr - currentDayStr) / (1000 * 60 * 60 * 24));
+    
+    const executingReminder = patient.reminder_plan?.find(plan => plan.days_before === diffCalendarDays);
 
     let bgColor = 'bg-teal-600'; 
     let statusText = `Your Appointment is in ${diffCalendarDays} Days`;
@@ -83,6 +86,42 @@ export default function Patient() {
                 <h1 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight text-center">Appointment Cancelled</h1>
                 <p className="text-xl md:text-2xl text-rose-100 max-w-lg text-center font-medium leading-relaxed">
                     Our AI Coordinator will call you around <span className="font-bold text-white">{status.time}</span> to help you reschedule.
+                </p>
+            </div>
+        );
+    }
+
+    if (executingReminder && executingReminder.type === 'voice' && !status.state) {
+        return (
+            <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white p-8 font-sans">
+                <div className="relative mb-12 flex items-center justify-center">
+                    <div className="absolute w-48 h-48 bg-teal-500 rounded-full animate-ping opacity-20"></div>
+                    <div className="w-32 h-32 bg-teal-600 rounded-full flex items-center justify-center relative z-10 shadow-2xl shadow-teal-500/50">
+                        <PhoneCall size={48} strokeWidth={2} className="text-white" />
+                    </div>
+                </div>
+                <h2 className="text-2xl text-zinc-400 font-medium tracking-wider uppercase mb-2 animate-pulse">Incoming Call</h2>
+                <div className="mb-6 flex justify-center">
+                    <CompeyenionLogo className="h-16 w-auto" textColor="white" eyeColor="#2dd4bf" />
+                </div>
+                <p className="text-zinc-500 mb-16 font-medium">Automated Appointment Check-in</p>
+                
+                <div className="flex gap-8 mt-4 w-full max-w-sm justify-center">
+                    <button onClick={() => respondReminder('confirm')} className="flex flex-col items-center gap-3 group">
+                        <div className="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-emerald-500/20">
+                            <PhoneCall size={32} className="text-white fill-white" />
+                        </div>
+                        <span className="text-sm font-bold text-zinc-400">Answer</span>
+                    </button>
+                    <button onClick={() => respondReminder('cancel')} className="flex flex-col items-center gap-3 group">
+                        <div className="w-20 h-20 bg-rose-500 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 active:scale-95 shadow-lg shadow-rose-500/20">
+                            <X size={32} className="text-white" />
+                        </div>
+                        <span className="text-sm font-bold text-zinc-400">Decline</span>
+                    </button>
+                </div>
+                <p className="mt-16 text-zinc-600 text-xs font-medium max-w-xs text-center">
+                    Simulation Note: Answering confirms the appointment. Declining triggers the cancellation/reschedule flow.
                 </p>
             </div>
         );
