@@ -2,36 +2,518 @@
   "patients": [
     {
       "id": "1",
-      "name": "Patient A (The Cold Start)",
-      "distance_to_clinic": 10,
+      "name": "Eleanor Vance",
+      "age": 82,
+      "gender": "F",
+      "distance_to_clinic": 12,
       "appointment_history": [],
-      "current_appointment": "2026-06-25T10:00:00Z",
-      "risk_score": 50,
-      "current_plan": "Baseline Diverse Plan (SMS, Email)"
+      "upcoming_appointments": [
+        "2026-06-25T10:00:00Z",
+        "2026-07-25T10:00:00Z",
+        "2026-08-25T10:00:00Z"
+      ],
+      "risk_score": 30,
+      "reminder_plan": [
+        {
+          "days_before": 7,
+          "type": "sms"
+        },
+        {
+          "days_before": 3,
+          "type": "email"
+        },
+        {
+          "days_before": 1,
+          "type": "sms"
+        }
+      ],
+      "rationale": "Cold start. Using standard multi-channel engagement to establish behavioral baseline."
     },
     {
       "id": "2",
-      "name": "Patient B (The Tech-Averse)",
+      "name": "Marcus Johnson",
+      "age": 74,
+      "gender": "M",
       "distance_to_clinic": 5,
       "appointment_history": [
-        "no-show",
-        "ignored-alert"
+        {
+          "status": "missed",
+          "reason": "vision-impairment",
+          "date": "2026-06-22T09:30:00Z",
+          "reminders": [
+            {
+              "type": "app",
+              "days_before": 3,
+              "responded": false
+            },
+            {
+              "type": "app",
+              "days_before": 1,
+              "responded": false
+            }
+          ]
+        },
+        {
+          "status": "attended",
+          "reason": null,
+          "date": "2026-05-15T09:30:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 1,
+              "responded": true
+            }
+          ]
+        }
       ],
-      "current_appointment": "2026-06-27T10:00:00Z",
-      "risk_score": 70,
-      "current_plan": "High Risk Escalation: Direct AI Voice Call (Mitigates past ignored SMS)"
+      "upcoming_appointments": [
+        "2026-07-15T09:30:00Z",
+        "2026-08-15T09:30:00Z",
+        "2026-09-15T09:30:00Z"
+      ],
+      "risk_score": 80,
+      "reminder_plan": [
+        {
+          "days_before": 3,
+          "time": "11:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "time": "09:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "time": "16:00 PM",
+          "type": "voice"
+        }
+      ],
+      "rationale": "Vision impairment (ignores App). Shifted entirely to Voice. <1wk overdue: AI gently pushing rebooking.",
+      "current_plan": "",
+      "schedule_status": "yellow",
+      "days_behind": 3,
+      "optimal_reschedule_time": "16:00 PM"
     },
     {
       "id": "3",
-      "name": "Patient C (The Logistics Issue)",
+      "name": "Maria Garcia",
+      "age": 88,
+      "gender": "F",
       "distance_to_clinic": 45,
       "appointment_history": [
-        "attended",
-        "no-show"
+        {
+          "status": "attended",
+          "reason": null,
+          "date": "2026-04-20T14:00:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 7,
+              "responded": true
+            }
+          ]
+        },
+        {
+          "status": "missed",
+          "reason": "no-transport",
+          "date": "2026-06-12T14:00:00Z",
+          "reminders": [
+            {
+              "type": "app",
+              "days_before": 1,
+              "responded": false
+            }
+          ]
+        }
       ],
-      "current_appointment": "2026-06-25T14:00:00Z",
+      "upcoming_appointments": [
+        "2026-07-27T14:00:00.000Z",
+        "2026-08-27T14:00:00.000Z",
+        "2026-09-27T14:00:00.000Z"
+      ],
       "risk_score": 90,
-      "current_plan": "Logistics Focus: AI Voice Call to offer Taxi & Travel Assist"
+      "reminder_plan": [
+        {
+          "days_before": 7,
+          "time": "09:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 3,
+          "time": "14:00 PM",
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "time": "09:00 AM",
+          "type": "app"
+        }
+      ],
+      "rationale": "Transport risk. Calling early to arrange transit. >=1wk overdue: AI using elevated urgency.",
+      "current_plan": "Reschedule AI Call queued for optimal time (17:00 PM).",
+      "schedule_status": "red",
+      "days_behind": 12,
+      "optimal_reschedule_time": "09:00 AM"
+    },
+    {
+      "id": "4",
+      "name": "Sarah Chen",
+      "age": 71,
+      "gender": "F",
+      "distance_to_clinic": 3,
+      "appointment_history": [
+        {
+          "status": "attended",
+          "reason": null,
+          "date": "2026-04-29T11:00:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 2,
+              "responded": true
+            }
+          ]
+        },
+        {
+          "status": "attended",
+          "reason": null,
+          "date": "2026-05-29T11:00:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 2,
+              "responded": true
+            }
+          ]
+        }
+      ],
+      "upcoming_appointments": [
+        "2026-06-29T11:00:00Z",
+        "2026-07-29T11:00:00Z",
+        "2026-08-29T11:00:00Z"
+      ],
+      "risk_score": 15,
+      "reminder_plan": [
+        {
+          "days_before": 3,
+          "time": "10:00 AM",
+          "type": "voice"
+        }
+      ],
+      "rationale": "Perfect attendance. Low-friction single reminder. On schedule: Friendly tone.",
+      "current_plan": "",
+      "schedule_status": "blue",
+      "days_behind": 0,
+      "optimal_reschedule_time": "10:00 AM"
+    },
+    {
+      "id": "5",
+      "name": "David Miller",
+      "age": 81,
+      "gender": "M",
+      "distance_to_clinic": 18,
+      "appointment_history": [
+        {
+          "status": "missed",
+          "reason": "transportation",
+          "date": "2026-06-21T15:30:00Z",
+          "reminders": [
+            {
+              "type": "app",
+              "days_before": 7,
+              "responded": false
+            }
+          ]
+        },
+        {
+          "status": "attended",
+          "reason": null,
+          "date": "2026-04-26T15:30:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 3,
+              "responded": true
+            },
+            {
+              "type": "voice",
+              "days_before": 1,
+              "responded": true
+            }
+          ]
+        },
+        {
+          "status": "missed",
+          "reason": "cancelled-via-app",
+          "date": "2026-06-26T15:30:00Z",
+          "reminders": []
+        }
+      ],
+      "upcoming_appointments": [
+        "2026-07-03T15:30:00.000Z",
+        "2026-08-03T15:30:00.000Z",
+        "2026-09-03T15:30:00.000Z"
+      ],
+      "risk_score": 95,
+      "reminder_plan": [
+        {
+          "days_before": 7,
+          "time": "09:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 3,
+          "time": "14:00 PM",
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "time": "09:00 AM",
+          "type": "app"
+        }
+      ],
+      "rationale": "Transport risk. Calling early to arrange transit. <1wk overdue: AI gently pushing rebooking.",
+      "current_plan": "Reschedule AI Call queued for optimal time (17:00 PM).",
+      "schedule_status": "yellow",
+      "days_behind": 1,
+      "optimal_reschedule_time": "09:00 AM"
+    },
+    {
+      "id": "6",
+      "name": "James Wilson",
+      "age": 75,
+      "gender": "M",
+      "distance_to_clinic": 30,
+      "appointment_history": [
+        {
+          "status": "missed",
+          "reason": "caregiver-unavailable",
+          "date": "2026-06-23T10:15:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 2,
+              "responded": false
+            }
+          ]
+        }
+      ],
+      "upcoming_appointments": [
+        "2026-07-23T10:15:00Z",
+        "2026-08-23T10:15:00Z",
+        "2026-09-23T10:15:00Z"
+      ],
+      "risk_score": 65,
+      "reminder_plan": [
+        {
+          "days_before": 5,
+          "time": "12:00 PM",
+          "type": "app"
+        },
+        {
+          "days_before": 2,
+          "time": "17:00 PM",
+          "type": "voice"
+        }
+      ],
+      "rationale": "Caregiver conflict. Evening call to coordinate family. <1wk overdue: AI gently pushing rebooking.",
+      "current_plan": "",
+      "schedule_status": "yellow",
+      "days_behind": 2,
+      "optimal_reschedule_time": "18:30 PM"
+    },
+    {
+      "id": "7",
+      "name": "Robert Taylor",
+      "age": 79,
+      "gender": "M",
+      "distance_to_clinic": 8,
+      "appointment_history": [
+        {
+          "status": "missed",
+          "reason": "caregiver-conflict",
+          "date": "2026-06-16T08:00:00Z",
+          "reminders": [
+            {
+              "type": "app",
+              "days_before": 1,
+              "responded": false
+            }
+          ]
+        },
+        {
+          "status": "missed",
+          "reason": "cancelled-via-app",
+          "date": "2026-07-10T08:00:00Z",
+          "reminders": []
+        }
+      ],
+      "upcoming_appointments": [
+        "2026-07-17T08:00:00.000Z",
+        "2026-08-17T08:00:00.000Z",
+        "2026-09-17T08:00:00.000Z"
+      ],
+      "risk_score": 65,
+      "reminder_plan": [
+        {
+          "days_before": 5,
+          "time": "12:00 PM",
+          "type": "app"
+        },
+        {
+          "days_before": 2,
+          "time": "17:00 PM",
+          "type": "voice"
+        }
+      ],
+      "rationale": "Caregiver conflict. Evening call to coordinate family. <1wk overdue: AI gently pushing rebooking.",
+      "current_plan": "Reschedule AI Call queued for optimal time (17:00 PM).",
+      "schedule_status": "yellow",
+      "days_behind": 1,
+      "optimal_reschedule_time": "18:30 PM"
+    },
+    {
+      "id": "8",
+      "name": "Linda Martinez",
+      "age": 69,
+      "gender": "F",
+      "distance_to_clinic": 15,
+      "appointment_history": [
+        {
+          "status": "missed",
+          "reason": "feeling-unwell",
+          "date": "2026-06-19T13:45:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 1,
+              "responded": true
+            }
+          ]
+        }
+      ],
+      "upcoming_appointments": [
+        "2026-07-22T13:45:00Z",
+        "2026-08-22T13:45:00Z",
+        "2026-09-22T13:45:00Z"
+      ],
+      "risk_score": 55,
+      "reminder_plan": [
+        {
+          "days_before": 3,
+          "time": "10:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "time": "10:00 AM",
+          "type": "voice"
+        }
+      ],
+      "rationale": "Illness history. Calling to confirm wellness. <1wk overdue: AI gently pushing rebooking.",
+      "current_plan": "",
+      "schedule_status": "yellow",
+      "days_behind": 5,
+      "optimal_reschedule_time": "11:00 AM"
+    },
+    {
+      "id": "9",
+      "name": "Thomas Moore",
+      "age": 78,
+      "gender": "M",
+      "distance_to_clinic": 20,
+      "appointment_history": [
+        {
+          "status": "missed",
+          "reason": "transportation",
+          "date": "2026-06-17T11:15:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 3,
+              "responded": true
+            }
+          ]
+        }
+      ],
+      "upcoming_appointments": [
+        "2026-06-25T11:15:00Z",
+        "2026-07-25T11:15:00Z",
+        "2026-08-25T11:15:00Z"
+      ],
+      "risk_score": 90,
+      "reminder_plan": [
+        {
+          "days_before": 7,
+          "time": "09:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 3,
+          "time": "14:00 PM",
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "time": "09:00 AM",
+          "type": "app"
+        }
+      ],
+      "rationale": "Transport risk. Calling early to arrange transit. >=1wk overdue: AI using elevated urgency.",
+      "current_plan": "",
+      "schedule_status": "red",
+      "days_behind": 8,
+      "optimal_reschedule_time": "09:00 AM"
+    },
+    {
+      "id": "10",
+      "name": "Chloe Davis",
+      "age": 85,
+      "gender": "F",
+      "distance_to_clinic": 2,
+      "appointment_history": [
+        {
+          "status": "missed",
+          "reason": "memory",
+          "date": "2026-06-24T14:00:00Z",
+          "reminders": [
+            {
+              "type": "voice",
+              "days_before": 1,
+              "responded": false
+            }
+          ]
+        }
+      ],
+      "upcoming_appointments": [
+        "2026-07-18T09:00:00Z",
+        "2026-08-18T09:00:00Z",
+        "2026-09-18T09:00:00Z"
+      ],
+      "risk_score": 60,
+      "reminder_plan": [
+        {
+          "days_before": 7,
+          "time": "09:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 3,
+          "time": "09:00 AM",
+          "type": "voice"
+        },
+        {
+          "days_before": 1,
+          "time": "08:00 AM",
+          "type": "voice"
+        }
+      ],
+      "rationale": "Memory issues. Max frequency Voice confirmation. <1wk overdue: AI gently pushing rebooking.",
+      "current_plan": "",
+      "schedule_status": "yellow",
+      "days_behind": 1,
+      "optimal_reschedule_time": "09:00 AM"
     }
   ]
 }

@@ -60,14 +60,22 @@ app.post('/api/evaluate-patients', async (req, res) => {
 
     for (const patient of db.patients) {
         if (patient.appointment_history.length === 0) {
-            patient.risk_score = 50;
-            patient.current_plan = "Baseline Diverse Plan (SMS, Email)";
+            patient.risk_score = 30;
+            patient.reminder_plan = [
+                { days_before: 7, type: "sms" },
+                { days_before: 3, type: "email" },
+                { days_before: 1, type: "sms" }
+            ];
+            patient.rationale = "Cold start. Using standard multi-channel engagement to establish behavioral baseline.";
             updatedPatients.push(patient);
             continue;
         }
 
         try {
-            const promptText = `You are a medical adherence algorithm. Analyze the patient JSON:\n${JSON.stringify(patient, null, 2)}\n\nAssign a risk_score (1-100) prioritizing past no-shows (heavy weight) and distance (medium weight). If they ignore UI alerts, shift the recommended_plan to Voice. Output ONLY valid JSON: { "risk_score": 85, "recommended_plan": [{"days_before": 1, "type": "voice"}] }`;
+            const promptText = `You are a medical adherence algorithm. Analyze the patient JSON which includes their history, missed/delayed appointments, reasons, and past reminder types/frequencies and their success:
+${JSON.stringify(patient, null, 2)}
+
+Output a JSON object containing: 'risk_score' (1-100, likelihood of missing), 'reminder_plan' (array of objects with 'days_before' and 'type'), 'optimal_reschedule_time' (string like "09:00 AM" or "14:00 PM" when they are most likely to answer a call), and 'rationale' (a short summary of how the plan was generated based on past successes/failures). Output ONLY valid JSON.`;
             
             let responseText = "";
             if (process.env.GEMINI_API_KEY) {
@@ -78,23 +86,121 @@ app.post('/api/evaluate-patients', async (req, res) => {
                 responseText = response.text;
             } else {
                 // Mock response for hackathon speed
-                let riskScore = 20;
-                let recommendedPlan = "Standard SMS Reminders (3d, 1d)";
+                let riskScore = 15;
+                let reminderPlan = [];
+                let rationale = "";
+                let optimalTime = "10:00 AM";
                 
-                if (patient.appointment_history.includes('no-show')) riskScore += 50;
-                if (patient.distance_to_clinic > 40) riskScore += 20;
+                const missedCount = patient.appointment_history.filter(h => h.status === 'missed').length;
+                const attendedCount = patient.appointment_history.filter(h => h.status === 'attended').length;
+                const hasMissedIgnored = patient.appointment_history.some(h => h.status === 'missed' && h.reason && h.reason.includes('vision'));
+                const hasMissedTransport = patient.appointment_history.some(h => h.status === 'missed' && h.reason && h.reason.includes('transport'));
+                const hasMissedForgot = patient.appointment_history.some(h => h.status === 'missed' && h.reason && (h.reason.includes('forgot') || h.reason.includes('memory')));
+                const hasMissedWeather = patient.appointment_history.some(h => h.status === 'missed' && h.reason && h.reason.includes('weather'));
+                const hasMissedCaregiver = patient.appointment_history.some(h => h.status === 'missed' && h.reason && h.reason.includes('caregiver'));
+                const hasMissedIllness = patient.appointment_history.some(h => h.status === 'missed' && h.reason && (h.reason.includes('illness') || h.reason.includes('unwell')));
+                const hasMissedCost = patient.appointment_history.some(h => h.status === 'missed' && h.reason && h.reason.includes('cost'));
+                const hasMissedAnxiety = patient.appointment_history.some(h => h.status === 'missed' && h.reason && h.reason.includes('anxiety'));
                 
-                if (patient.appointment_history.includes('ignored-alert')) {
-                    recommendedPlan = "High Risk Escalation: Direct AI Voice Call (Mitigates past ignored SMS)";
-                } else if (patient.distance_to_clinic > 40) {
-                    recommendedPlan = "Logistics Focus: AI Voice Call to offer Taxi & Travel Assist";
-                } else if (patient.appointment_history.length === 0) {
-                    recommendedPlan = "Baseline Onboarding: SMS + Email with Wayfinding link";
+                if (patient.appointment_history.length === 0) {
+                    riskScore = 40;
+                    optimalTime = "12:00 PM";
+                    reminderPlan = [
+                        { days_before: 7, time: "10:00 AM", type: "voice" },
+                        { days_before: 3, time: "10:00 AM", type: "voice" },
+                        { days_before: 1, time: "09:00 AM", type: "app" }
+                    ];
+                    rationale = "New AMD patient. Establishing baseline via Voice.";
+                } else if (hasMissedTransport || patient.distance_to_clinic > 40) {
+                    riskScore = 85 + (missedCount * 5);
+                    optimalTime = "09:00 AM";
+                    reminderPlan = [
+                        { days_before: 7, time: "09:00 AM", type: "voice" },
+                        { days_before: 3, time: "14:00 PM", type: "voice" },
+                        { days_before: 1, time: "09:00 AM", type: "app" }
+                    ];
+                    rationale = "Transport risk. Calling early to arrange transit.";
+                } else if (hasMissedAnxiety) {
+                    riskScore = 75;
+                    optimalTime = "14:00 PM";
+                    reminderPlan = [
+                        { days_before: 5, time: "10:00 AM", type: "voice" },
+                        { days_before: 2, time: "10:00 AM", type: "voice" }
+                    ];
+                    rationale = "Anxiety regarding injections. Soft-touch check-ins.";
+                } else if (hasMissedCost) {
+                    riskScore = 80;
+                    optimalTime = "15:00 PM";
+                    reminderPlan = [
+                        { days_before: 7, time: "11:00 AM", type: "voice" },
+                        { days_before: 3, time: "15:00 PM", type: "voice" }
+                    ];
+                    rationale = "Cost concerns. Calling to link Medicare aid.";
+                } else if (hasMissedCaregiver) {
+                    riskScore = 65;
+                    optimalTime = "18:30 PM";
+                    reminderPlan = [
+                        { days_before: 5, time: "12:00 PM", type: "app" },
+                        { days_before: 2, time: "17:00 PM", type: "voice" }
+                    ];
+                    rationale = "Caregiver conflict. Evening call to coordinate family.";
+                } else if (hasMissedIllness) {
+                    riskScore = 55;
+                    optimalTime = "11:00 AM";
+                    reminderPlan = [
+                        { days_before: 3, time: "10:00 AM", type: "voice" },
+                        { days_before: 1, time: "10:00 AM", type: "voice" }
+                    ];
+                    rationale = "Illness history. Calling to confirm wellness.";
+                } else if (hasMissedWeather) {
+                    riskScore = 70;
+                    optimalTime = "10:00 AM";
+                    reminderPlan = [
+                        { days_before: 7, time: "09:00 AM", type: "voice" },
+                        { days_before: 2, time: "10:00 AM", type: "voice" }
+                    ];
+                    rationale = "Weather/fall risk. Pre-emptive transit check.";
+                } else if (hasMissedIgnored) {
+                    riskScore = 80;
+                    optimalTime = "16:00 PM";
+                    reminderPlan = [
+                        { days_before: 3, time: "11:00 AM", type: "voice" },
+                        { days_before: 1, time: "09:00 AM", type: "voice" },
+                        { days_before: 1, time: "16:00 PM", type: "voice" }
+                    ];
+                    rationale = "Vision impairment (ignores App). Shifted entirely to Voice.";
+                } else if (hasMissedForgot) {
+                    riskScore = 60;
+                    optimalTime = "09:00 AM";
+                    reminderPlan = [
+                        { days_before: 7, time: "09:00 AM", type: "voice" },
+                        { days_before: 3, time: "09:00 AM", type: "voice" },
+                        { days_before: 1, time: "08:00 AM", type: "voice" }
+                    ];
+                    rationale = "Memory issues. Max frequency Voice confirmation.";
+                } else if (missedCount > 0) {
+                    riskScore = 55 + (missedCount * 12);
+                    if (riskScore > 99) riskScore = 95;
+                    optimalTime = "13:00 PM";
+                    reminderPlan = [
+                        { days_before: 3, time: "10:00 AM", type: "app" },
+                        { days_before: 1, time: "18:00 PM", type: "voice" }
+                    ];
+                    rationale = "History of no-shows. Direct call to secure commitment.";
+                } else {
+                    riskScore = 15;
+                    optimalTime = "10:00 AM";
+                    reminderPlan = [
+                        { days_before: 3, time: "10:00 AM", type: "voice" }
+                    ];
+                    rationale = "Perfect attendance. Low-friction single reminder.";
                 }
                 
                 responseText = JSON.stringify({
-                    risk_score: riskScore,
-                    recommended_plan: [{ type: recommendedPlan }]
+                    risk_score: riskScore > 99 ? 99 : riskScore,
+                    reminder_plan: reminderPlan,
+                    optimal_reschedule_time: optimalTime,
+                    rationale: rationale
                 });
             }
             
@@ -102,8 +208,36 @@ app.post('/api/evaluate-patients', async (req, res) => {
             responseText = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
             const result = JSON.parse(responseText);
             
+            let schedule_status = "blue";
+            let days_behind = 0;
+            let latestMissedDate = null;
+            for (let i = patient.appointment_history.length - 1; i >= 0; i--) {
+                if (patient.appointment_history[i].status === 'missed') {
+                    latestMissedDate = new Date(patient.appointment_history[i].date);
+                    break;
+                }
+            }
+            if (latestMissedDate) {
+                const rawDaysBehind = (getCurrentDate() - latestMissedDate) / (1000 * 60 * 60 * 24);
+                days_behind = Math.max(1, Math.floor(rawDaysBehind));
+                if (days_behind < 7) {
+                    schedule_status = "yellow";
+                    result.rationale += " <1wk overdue: AI gently pushing rebooking.";
+                } else {
+                    schedule_status = "red";
+                    result.rationale += " >=1wk overdue: AI using elevated urgency.";
+                }
+            } else {
+                result.rationale += " On schedule: Friendly tone.";
+            }
+
             patient.risk_score = result.risk_score;
-            patient.current_plan = result.recommended_plan.map(p => p.type).join(', ');
+            patient.reminder_plan = result.reminder_plan;
+            patient.optimal_reschedule_time = result.optimal_reschedule_time || "10:00 AM";
+            patient.rationale = result.rationale;
+            patient.current_plan = patient.current_plan || "";
+            patient.schedule_status = schedule_status;
+            patient.days_behind = days_behind;
         } catch (e) {
             console.error("Error evaluating patient", patient.id, e);
         }
@@ -129,6 +263,57 @@ app.post('/api/trigger-voice', (req, res) => {
     }
 });
 
+app.post('/api/respond-reminder', (req, res) => {
+    const { patientId, response } = req.body;
+    const db = getDB();
+    const patient = db.patients.find(p => p.id === patientId);
+    if (!patient) return res.status(404).json({ error: "Patient not found" });
+
+    if (response === 'confirm') {
+        patient.current_plan = "Confirmed via App. Continuing with remaining scheduled reminders.";
+        // Do not clear reminder_plan, keep it intact for elderly patients
+        saveDB(db);
+        res.json({ success: true, callTriggered: false });
+    } else if (response === 'cancel') {
+        // Cancel the remaining reminders for the OLD appointment
+        // We schedule an AI call at their best time to reschedule
+        const bestTime = patient.optimal_reschedule_time || "10:00 AM"; 
+        patient.reminder_plan = [{
+            days_before: 0,
+            time: bestTime,
+            type: "voice",
+            purpose: "reschedule"
+        }];
+
+        const cancelledDate = patient.upcoming_appointments.shift();
+        patient.appointment_history.push({
+            status: "missed",
+            reason: "cancelled-via-app",
+            date: cancelledDate,
+            reminders: []
+        });
+
+        // Schedule new appointment date 7 days from cancelled date
+        const oldDateObj = new Date(cancelledDate);
+        const newDateObj = new Date(oldDateObj.getTime() + 7 * 24 * 60 * 60 * 1000);
+        patient.upcoming_appointments.unshift(newDateObj.toISOString());
+
+        // Push all following appointments to be 1 month apart
+        for (let i = 1; i < patient.upcoming_appointments.length; i++) {
+            const prevDate = new Date(patient.upcoming_appointments[i-1]);
+            const nextDate = new Date(prevDate);
+            nextDate.setMonth(nextDate.getMonth() + 1);
+            patient.upcoming_appointments[i] = nextDate.toISOString();
+        }
+
+        patient.current_plan = `Reschedule AI Call queued for optimal time (${bestTime}).`;
+        saveDB(db);
+        res.json({ success: true, callTriggered: false, optimalTime: bestTime });
+    } else {
+        res.status(400).json({ error: "Invalid response" });
+    }
+});
+
 // Twilio Voice Webhook
 app.post('/api/voice-webhook', async (req, res) => {
     // This is the incoming call webhook from Twilio, or after a gather.
@@ -137,22 +322,22 @@ app.post('/api/voice-webhook', async (req, res) => {
     const speechResult = req.body.SpeechResult;
     
     if (!speechResult) {
-        const gather = twiml.gather({
-            input: 'speech',
-            action: '/api/voice-webhook',
-            timeout: 5,
-        });
-        gather.say("Hello. I am the AI assistant for Ichilov Hospital. You indicated you cannot make your eye injection appointment. Can you tell me why?");
-    } else {
-        // Evaluate speech with LLM
-        let responseText = "I have booked a cash-payment taxi for you. See you soon.";
-        if (process.env.GEMINI_API_KEY) {
-            const ai = new GoogleGenAI({});
-            try {
-                const response = await ai.models.generateContent({
-                    model: 'gemini-2.5-flash',
-                    contents: `You are an AI assistant for Ichilov Hospital. The patient cannot make their eye injection. Their speech: "${speechResult}". Offer to book a cash-payment taxi. Be brief and conversational.`
-                });
+            const gather = twiml.gather({
+                input: 'speech',
+                action: '/api/voice-webhook',
+                timeout: 5,
+            });
+            gather.say("Hello. I am the AI assistant for Compeyenion. You indicated you cannot make your eye injection appointment. Can you tell me why?");
+        } else {
+            // Evaluate speech with LLM
+            let responseText = "I have booked a cash-payment taxi for you. See you soon.";
+            if (process.env.GEMINI_API_KEY) {
+                const ai = new GoogleGenAI({});
+                try {
+                    const response = await ai.models.generateContent({
+                        model: 'gemini-2.5-flash',
+                        contents: `You are an AI assistant for Compeyenion. The patient cannot make their eye injection. Their speech: "${speechResult}". Offer to book a cash-payment taxi. Be brief and conversational.`
+                    });
                 responseText = response.text;
             } catch(e) {}
         }

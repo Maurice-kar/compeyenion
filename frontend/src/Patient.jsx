@@ -25,48 +25,65 @@ export default function Patient() {
 
     const { patient, currentDate } = data;
     const current = new Date(currentDate);
-    const appointment = new Date(patient.current_appointment);
-    const diffHours = (appointment - current) / (1000 * 60 * 60);
+    const appointment = new Date(patient.upcoming_appointments[0]);
+    const currentDayStr = new Date(current.getFullYear(), current.getMonth(), current.getDate());
+    const appointmentDayStr = new Date(appointment.getFullYear(), appointment.getMonth(), appointment.getDate());
+    const diffCalendarDays = Math.round((appointmentDayStr - currentDayStr) / (1000 * 60 * 60 * 24));
 
-    let bgColor = 'bg-blue-600'; // Tomorrow
-    let statusText = "Your Appointment is Tomorrow";
+    let bgColor = 'bg-teal-600'; 
+    let statusText = `Your Appointment is in ${diffCalendarDays} Days`;
 
-    if (diffHours < 0) {
-        bgColor = 'bg-rose-600'; // Overdue / Past
+    if (diffCalendarDays < 0) {
+        bgColor = 'bg-rose-600';
         statusText = "Your Appointment was Missed";
-    } else if (diffHours <= 24) {
-        bgColor = 'bg-rose-600'; // Today
+    } else if (diffCalendarDays === 0) {
+        bgColor = 'bg-rose-600';
         statusText = "Your Appointment is Today";
-    } else if (diffHours <= 72) {
-        bgColor = 'bg-amber-500'; // Soon
-        statusText = "Your Appointment is Soon";
+    } else if (diffCalendarDays === 1) {
+        bgColor = 'bg-amber-500';
+        statusText = "Your Appointment is Tomorrow";
     }
 
-    const triggerVoice = async () => {
-        setStatus('calling');
-        await fetch('http://localhost:3001/api/trigger-voice', {
+    const respondReminder = async (response) => {
+        const res = await fetch('http://localhost:3001/api/respond-reminder', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ patientId: patient.id })
+            body: JSON.stringify({ patientId: patient.id, response })
         });
+        const data = await res.json();
+        
+        if (response === 'cancel') {
+            setStatus({ state: 'cancelled', time: data.optimalTime || 'later today' });
+        } else {
+            setStatus({ state: 'confirmed' });
+        }
     };
 
-    if (status === 'calling') {
+    if (status.state === 'confirmed') {
         return (
-            <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center text-zinc-900 font-sans overflow-hidden relative">
-                <div className="absolute inset-0 flex items-center justify-center opacity-10">
-                    <div className="w-96 h-96 bg-teal-500 rounded-full blur-[100px] animate-pulse"></div>
+            <div className="min-h-screen bg-emerald-600 flex flex-col items-center justify-center text-white p-8 font-sans transition-colors duration-1000">
+                <div className="w-32 h-32 bg-white/20 rounded-full flex items-center justify-center mb-8 border border-white/40">
+                    <Check size={64} strokeWidth={3} className="text-white" />
                 </div>
-                <div className="relative z-10 flex flex-col items-center">
-                    <div className="w-32 h-32 bg-teal-500 rounded-full flex items-center justify-center mb-8 shadow-sm animate-bounce">
-                        <PhoneCall size={64} className="animate-pulse text-white" />
-                    </div>
-                    <h1 className="text-5xl font-bold mb-4 tracking-tight">Incoming Call...</h1>
-                    <p className="text-2xl text-zinc-500 max-w-lg text-center leading-relaxed font-medium">
-                        Our AI Coordinator is calling your phone to help arrange a solution.
-                    </p>
-                    <p className="text-teal-600 mt-8 font-mono text-sm font-semibold">(Hackathon Note: In a real scenario, your phone would ring now via Twilio)</p>
+                <h1 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight text-center">Appointment Confirmed</h1>
+                <p className="text-xl md:text-2xl text-emerald-100 max-w-lg text-center font-medium">
+                    We'll see you on {appointment.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}.
+                </p>
+                <p className="text-emerald-200 mt-8 font-medium">We will continue to remind you as scheduled.</p>
+            </div>
+        );
+    }
+
+    if (status.state === 'cancelled') {
+        return (
+            <div className="min-h-screen bg-rose-600 flex flex-col items-center justify-center text-white p-8 font-sans transition-colors duration-1000">
+                <div className="w-32 h-32 bg-white/20 rounded-full flex items-center justify-center mb-8 border border-white/40">
+                    <PhoneCall size={64} strokeWidth={3} className="text-white" />
                 </div>
+                <h1 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight text-center">Appointment Cancelled</h1>
+                <p className="text-xl md:text-2xl text-rose-100 max-w-lg text-center font-medium leading-relaxed">
+                    Our AI Coordinator will call you around <span className="font-bold text-white">{status.time}</span> to help you reschedule.
+                </p>
             </div>
         );
     }
@@ -87,24 +104,15 @@ export default function Patient() {
                     </div>
                 </div>
 
-                <div className="flex flex-col md:flex-row gap-6 w-full pt-12">
-                    <button className="flex-1 group relative overflow-hidden bg-white text-zinc-900 rounded-3xl p-8 hover:scale-[1.02] active:scale-95 transition-all shadow-sm border border-zinc-100">
-                        <div className="absolute inset-0 bg-teal-50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                        <div className="flex flex-col items-center gap-4 relative z-10">
-                            <div className="bg-teal-50 p-4 rounded-full text-teal-600 group-hover:bg-teal-500 group-hover:text-white transition-colors border border-teal-100 group-hover:border-teal-500">
-                                <Check size={48} strokeWidth={3} />
-                            </div>
-                            <span className="text-3xl md:text-4xl font-bold tracking-tight">I can make it</span>
-                        </div>
+                <div className="flex flex-col gap-6 w-full pt-12">
+                    <button onClick={() => respondReminder('confirm')} className="w-full bg-emerald-500 hover:bg-emerald-600 text-white border-2 border-emerald-400/50 rounded-3xl p-8 hover:scale-[1.02] active:scale-95 transition-all shadow-lg flex items-center justify-center gap-6">
+                        <Check size={48} strokeWidth={4} />
+                        <span className="text-3xl md:text-4xl font-bold tracking-tight">I can make it</span>
                     </button>
 
-                    <button onClick={triggerVoice} className="flex-1 group relative overflow-hidden bg-black/20 backdrop-blur-sm border border-white/20 text-white rounded-3xl p-8 hover:bg-black/30 hover:scale-[1.02] active:scale-95 transition-all shadow-sm">
-                        <div className="flex flex-col items-center gap-4 relative z-10">
-                            <div className="bg-white/10 p-4 rounded-full text-white group-hover:bg-white group-hover:text-rose-500 transition-colors border border-white/20 group-hover:border-white">
-                                <X size={48} strokeWidth={3} />
-                            </div>
-                            <span className="text-3xl md:text-4xl font-bold tracking-tight">I can't make it</span>
-                        </div>
+                    <button onClick={() => respondReminder('cancel')} className="w-full bg-rose-500 hover:bg-rose-600 text-white border-2 border-rose-400/50 rounded-3xl p-8 hover:scale-[1.02] active:scale-95 transition-all shadow-lg flex items-center justify-center gap-6">
+                        <X size={48} strokeWidth={4} />
+                        <span className="text-3xl md:text-4xl font-bold tracking-tight">I can't make it</span>
                     </button>
                 </div>
             </div>
