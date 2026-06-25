@@ -62,9 +62,9 @@ app.post('/api/evaluate-patients', async (req, res) => {
         if (patient.appointment_history.length === 0) {
             patient.risk_score = 30;
             patient.reminder_plan = [
-                { days_before: 7, type: "sms" },
-                { days_before: 3, type: "email" },
-                { days_before: 1, type: "sms" }
+                { days_before: 7, type: "push" },
+                { days_before: 3, type: "push" },
+                { days_before: 1, type: "push" }
             ];
             patient.rationale = "Cold start. Using standard multi-channel engagement to establish behavioral baseline.";
             updatedPatients.push(patient);

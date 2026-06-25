@@ -16,15 +16,15 @@
       "reminder_plan": [
         {
           "days_before": 7,
-          "type": "sms"
+          "type": "push"
         },
         {
           "days_before": 3,
-          "type": "email"
+          "type": "push"
         },
         {
           "days_before": 1,
-          "type": "sms"
+          "type": "push"
         }
       ],
       "rationale": "Cold start. Using standard multi-channel engagement to establish behavioral baseline."

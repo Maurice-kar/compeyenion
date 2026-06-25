@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Play, Clock, ArrowRight, LayoutDashboard, Users, PhoneCall, AlertTriangle, Activity, CheckCircle2, ChevronRight, ChevronDown, Settings, Stethoscope, Info, Bell } from 'lucide-react';
+import { Play, Clock, ArrowRight, LayoutDashboard, Users, PhoneCall, AlertTriangle, Activity, CheckCircle2, ChevronRight, ChevronDown, Settings, Stethoscope, Info, Bell, Smartphone } from 'lucide-react';
 import CompanionLogo from './CompanionLogo';
 
 export default function Dashboard() {
@@ -141,7 +141,7 @@ export default function Dashboard() {
                     <table className="w-full text-left border-collapse min-w-[1100px]">
                         <thead>
                             <tr className="border-b border-zinc-200 text-zinc-500 uppercase text-xs font-bold tracking-wider bg-zinc-50 sticky top-0 z-20 shadow-sm">
-                                <th className="px-4 py-2.5 w-48">Patient Details</th>
+                                <th className="px-4 py-2.5 min-w-[140px] whitespace-nowrap w-px">Patient Details</th>
                                 <th 
                                     className="px-4 py-2.5 w-48 cursor-pointer hover:bg-zinc-200 transition-colors select-none"
                                     onClick={() => handleSort('next_appointment')}
@@ -194,10 +194,10 @@ export default function Dashboard() {
                                     <td className="px-4 py-3 align-top">
                                         <div className="flex gap-2.5">
                                             <div className="min-w-0 mt-0.5">
-                                                <div className="font-semibold text-sm text-zinc-900 truncate">
+                                                <div className="font-semibold text-sm text-zinc-900 whitespace-nowrap">
                                                     {p.name}
                                                 </div>
-                                                <div className="text-xs text-zinc-500 mt-0.5 truncate tracking-wide">
+                                                <div className="text-xs text-zinc-500 mt-0.5 tracking-wide whitespace-nowrap">
                                                     {p.age}y {p.gender} • {p.distance_to_clinic} mi
                                                 </div>
                                             </div>
@@ -267,8 +267,8 @@ export default function Dashboard() {
                                         {p.reminder_plan && p.reminder_plan.length > 0 ? (
                                             <div className="flex items-center flex-wrap gap-x-2 gap-y-2">
                                                 {p.reminder_plan.map((plan, idx) => {
-                                                    let Icon = plan.type === 'voice' ? PhoneCall : plan.type === 'app' ? Bell : Users;
-                                                    let label = plan.type === 'app' ? 'App Alert' : plan.type === 'voice' ? 'AI Call' : plan.type;
+                                                    let Icon = plan.type === 'voice' ? PhoneCall : plan.type === 'push' ? Bell : plan.type === 'app' ? Smartphone : Users;
+                                                    let label = plan.type === 'app' ? 'App Alert' : plan.type === 'push' ? 'Notify' : plan.type === 'voice' ? 'AI Call' : plan.type;
                                                     const isExecutingToday = plan.days_before === diffDays;
                                                     
                                                     return (
