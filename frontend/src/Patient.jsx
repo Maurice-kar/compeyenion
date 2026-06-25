@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Check, X, PhoneCall } from 'lucide-react';
-import CompeyenionLogo from './CompeyenionLogo';
+import CompanionLogo from './CompanionLogo';
 
 export default function Patient() {
     const { id } = useParams();
@@ -102,7 +102,7 @@ export default function Patient() {
                 </div>
                 <h2 className="text-2xl text-zinc-400 font-medium tracking-wider uppercase mb-2 animate-pulse">Incoming Call</h2>
                 <div className="mb-6 flex justify-center">
-                    <CompeyenionLogo className="h-16 w-auto" textColor="white" eyeColor="#2dd4bf" />
+                    <CompanionLogo className="h-16 w-auto" textColor="white" eyeColor="#2dd4bf" />
                 </div>
                 <p className="text-zinc-500 mb-16 font-medium">Automated Appointment Check-in</p>
                 

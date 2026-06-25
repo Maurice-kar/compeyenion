@@ -327,7 +327,7 @@ app.post('/api/voice-webhook', async (req, res) => {
                 action: '/api/voice-webhook',
                 timeout: 5,
             });
-            gather.say("Hello. I am the AI assistant for Compeyenion. You indicated you cannot make your eye injection appointment. Can you tell me why?");
+            gather.say("Hello. I am the AI assistant for Companion. You indicated you cannot make your eye injection appointment. Can you tell me why?");
         } else {
             // Evaluate speech with LLM
             let responseText = "I have booked a cash-payment taxi for you. See you soon.";
@@ -336,7 +336,7 @@ app.post('/api/voice-webhook', async (req, res) => {
                 try {
                     const response = await ai.models.generateContent({
                         model: 'gemini-2.5-flash',
-                        contents: `You are an AI assistant for Compeyenion. The patient cannot make their eye injection. Their speech: "${speechResult}". Offer to book a cash-payment taxi. Be brief and conversational.`
+                        contents: `You are an AI assistant for Companion. The patient cannot make their eye injection. Their speech: "${speechResult}". Offer to book a cash-payment taxi. Be brief and conversational.`
                     });
                 responseText = response.text;
             } catch(e) {}

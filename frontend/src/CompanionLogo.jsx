@@ -1,6 +1,6 @@
 import React from 'react';
 
-const CompeyenionLogo = ({ width = "100%", height = "auto", className = "", textColor = "#1E293B", eyeColor = "#0A6354" }) => {
+const CompanionLogo = ({ width = "100%", height = "auto", className = "", textColor = "#1E293B", eyeColor = "#0A6354" }) => {
   return (
     <svg 
       viewBox="0 0 500 120" 
@@ -90,4 +90,4 @@ const CompeyenionLogo = ({ width = "100%", height = "auto", className = "", text
   );
 };
 
-export default CompeyenionLogo;
+export default CompanionLogo;

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Play, Clock, ArrowRight, LayoutDashboard, Users, PhoneCall, AlertTriangle, Activity, CheckCircle2, ChevronRight, ChevronDown, Settings, Stethoscope, Info, Bell } from 'lucide-react';
-import CompeyenionLogo from './CompeyenionLogo';
+import CompanionLogo from './CompanionLogo';
 
 export default function Dashboard() {
     const [patients, setPatients] = useState([]);
@@ -74,7 +74,7 @@ export default function Dashboard() {
             {/* Sidebar */}
             <aside className="w-56 bg-white border-r border-zinc-200 flex flex-col flex-shrink-0">
                 <div className="p-4 flex items-center border-b border-zinc-100">
-                    <CompeyenionLogo className="h-10 w-auto" />
+                    <CompanionLogo className="h-10 w-auto" />
                 </div>
                 <nav className="flex-1 p-2 space-y-0.5">
                     <a href="#" className="flex items-center gap-2.5 px-3 py-2 bg-teal-50 text-teal-700 rounded-md font-medium text-xs border border-teal-100">
